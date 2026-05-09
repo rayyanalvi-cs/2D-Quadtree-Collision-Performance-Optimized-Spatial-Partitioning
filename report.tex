@@ -1,0 +1,152 @@
+% HA's custom boilerplate --
+\documentclass{article}
+\usepackage[letterpaper, top=0.8in, bottom=1.0in, left = 1.2in, right=1.2in, heightrounded]{geometry}
+\usepackage{amsmath, amssymb, graphicx, float}
+\renewcommand{\baselinestretch}{0.5}
+\setlength{\parindent}{0pt}
+% --
+
+
+\title{Collision Detection in a 2D Space Using a Quadtree Data Structure}
+\author{Hassan Akhter, Rayyan Alvi, Fouzail Ahmed}
+\date{24 April 2025}
+
+\begin{document}
+
+\maketitle
+
+\section*{Introduction/Quadtree ADT}
+This project involves the implementation of a 2D space game in Pygame where a spaceship navigates a confined area filled with moving asteroids. To efficiently handle collision detection between the spaceship and dynamically moving asteroids, a spatial partitioning data structure called a \textit{Quadtree} is employed. The Quadtree improves performance over a brute-force, everthing against everything collision check by reducing the number of necessary collision checks, thereby optimizing the game’s performance.
+
+Before we look into implementation, lets describe the essentials of the Quadtree.
+
+A Quadtree is a recursive tree-based ADT that partitions 2D space into four quadrants per node and provides efficient spatial lookup, insertion, and deletion operations.
+
+Instead of a linear list of objects, the 2D space is recursively subdivided into four quadrants (or regions) at each level, and objects are placed in these regions based on their position, this helps so that to essentially confirm collision you only have to check for colliding objects that are within these nodes.
+\section*{Project Parameters}
+Terminology: * = can be varied/ can be increased as per scope of the program
+\begin{itemize}
+  \item \textbf{Objects:} 1 spaceship, 30* asteroids
+  \item \textbf{Quadtree Parameters:}
+  \begin{itemize}
+    \item Maximum objects per node: 5*
+    \item Maximum tree depth: 6*
+  \end{itemize}
+\end{itemize}
+
+\section*{Quadtree Implementation Overview}
+The Quadtree is implemented as a nested dictionary with the following keys:
+\begin{itemize}
+  \item \texttt{bounds} (Pygame Rect): The region the node covers.
+  \item \texttt{level} (int): The depth of the node within the tree.
+  \item \texttt{max\_objects} (int): Max number of objects before a split occurs.
+  \item \texttt{max\_levels} (int): Max allowable depth for the tree.
+  \item \texttt{objects} (list): List of objects currently within the node.
+  \item \texttt{nodes} (list): List of four child Quadtrees (empty unless split).
+\end{itemize}
+
+The Quadtree supports the following main operations:
+\begin{enumerate}
+  \item Creation: This just returns a quadtree dict at given bounds
+  \item Insertion: Inserts an object into quadtree, if the particular tree has children, it tries to insert it into the child node based on the index of the child node.
+  \item Splitting: Splits the quadtree, when a specific threshold has been reached, transfers all objects into child nodes.
+  \item Retrieval: Checks object collisions with the given object by returning node objects and all nearby subnode objects.
+  \item Removal: Removes given object if in the quadtree, or recursively checks if the object is in the child nodes
+  \item Updating: removes and reinserts into quadtree if the position of the object has changed.
+  \item Collapse: Collapses the tree if nodes are unused, i.e objects $<$ threshold.
+\end{enumerate}
+
+\section*{Time Complexity and Memory Analysis}
+\subsection*{Terminology}
+$L = \texttt{max\_level}$, and $4^L$ is the maximum number of nodes that can exist in the tree. \\
+
+\subsection*{create\_quadtree()}
+\textbf{Time Complexity:} $O(1)$ \\
+\textbf{Memory Complexity:} $O(1)$ per node.
+
+\subsection*{insert\_quadtree()}
+\textbf{Time Complexity:} \\
+Average Case: $O(\log N)$ \\
+Worst Case: $O(N)$
+
+\textbf{Memory Complexity:} $O(1)$ per insertion. Overall $O(4^L)$ for subdivisions.
+\subsection*{split\_quadtree()}
+\textbf{Time Complexity:} $O(1)$ \\
+\textbf{Memory Complexity:} $O(1)$ per split, cumulatively $O(4^L)$.
+
+\subsection*{get\_quadtree\_index()}
+\textbf{Time Complexity:} $O(1)$ \\
+\textbf{Memory Complexity:} $O(1)$
+
+\subsection*{retrieve\_quadtree()}
+\textbf{Time Complexity:} \\
+Average Case: $O(\log N)$ \\
+Worst Case: $O(N)$
+
+\textbf{Memory Complexity:} $O(M)$, where $M$ is the number of retrieved objects.
+
+\subsection*{remove\_quadtree()}
+\textbf{Time Complexity:} \\
+Average Case: $O(\log N)$ \\
+Worst Case: $O(N)$
+\textbf{Memory Complexity:} $O(1)$
+
+\subsection*{collapse\_quadtree()}
+\textbf{Time Complexity:} \\
+Average Case: $O(1)$ per check, $O(\log N)$ for traversing and collapsing unnecessary nodes. \\
+Worst Case: $O(N)$ if all nodes need to be traversed and collapsed.
+
+\textbf{Memory Complexity:} $O(1)$ per collapse. Reduces total memory usage by deallocating child nodes when no longer needed.
+
+
+
+
+\subsection*{update\_quadtree\_object()}
+\textbf{Time Complexity:} \\
+Average Case: $O(\log N)$ \\
+Worst Case: $O(N)$
+
+\textbf{Memory Complexity:} $O(1)$
+
+\subsection*{Optimizations/Improvments}
+Since the interim demo, we have incorporated several changes that the Professor suggested. Initially we had used an approach that cleared, and rebuilt the quadtree from scratch every frame. 
+While this was definitely better than searching for all objects, for all other objects ($n^2$) algorithm, rebuilding the quadtree meant that we had to expend $log(n)$ time to insert the object into the tree, and do this for $n$ objects so every frame we had to use $nlog(n)$ for best, worst and average case regardless of how many objects had moved to different subtrees.
+
+However, as Dr Pasta suggested, we have now tried to use an updating method instead, which tracks the position of the objects and only updates objects in the same quadtree when their position moves out of bounds of the that specific sub-quadtree. Additionally, we also made the quadtree dynamic by collapsing when it is not in use to save space and make searching more optimized. It also nicely displays that the tree is working as intended.
+
+We achieved this by using, the insert, update and collapse functions to make it so that the overall implementatin is elegant and closer to $\log N$ than the previous approach 
+
+
+\section*{Game Loop Analysis}
+\textbf{Per Frame Complexity:}
+\begin{itemize}
+  \item Position Updates: $O(N)$
+  \item Quadtree Updates: $O(N \log N)$
+  \item Collision Retrieval and Checks: $O(N \log N)$
+\end{itemize}
+
+\textbf{Total Average Complexity Per Frame:} $O(N \log N)$ \\
+\textbf{Worst-Case Complexity:} $O(N^2)$
+
+\section*{Memory Usage Summary}
+Memory consumption scales with:
+\begin{itemize}
+  \item The number of game objects (linear).
+  \item The number of Quadtree nodes (potentially exponential per depth, but capped to maxdepth).
+\end{itemize}
+
+\textbf{Approximate Memory Use:}
+\begin{itemize}
+  \item 1 root node.
+  \item Up to $4^6 = 4096$ leaf nodes.
+  \item 31 game objects.
+\end{itemize}
+
+\section*{Conclusion}
+This project demonstrates how a Quadtree can effectively optimize collision detection in a dynamic 2D space, reducing average computational overhead from $O(N^2)$ to $O(N \log N)$ per frame.
+
+Potential future improvements could be to adopt an OOP structure for improved maintenance. \\
+
+Another last minute edit, for objects > 1000, it is no longer nessessary to collapse the quadtree, as the cost associated with collapsing is more than benefits from quicker travsersal from a relatively sparse graph, so we can just leave the subdivisions as is. (the logic for this has been commented in the collapse function.)
+
+\end{document}
